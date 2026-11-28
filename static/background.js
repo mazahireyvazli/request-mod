@@ -1,13 +1,29 @@
-chrome.runtime.onMessage.addListener(async (request, sender, sendResponse) => {
-  console.log("background script received message:", request);
+// Clicking the toolbar icon opens the app in a tab (there is no popup), or focuses it if
+// it's already open. Google sign-in needs a tab: a popup closes when the auth window opens.
+chrome.action.onClicked.addListener(async () => {
+  const [existing] = await chrome.runtime.getContexts({ contextTypes: ["TAB"] });
+  if (existing && existing.tabId !== -1) {
+    await chrome.tabs.update(existing.tabId, { active: true });
+    await chrome.windows.update(existing.windowId, { focused: true });
+    return;
+  }
+  await chrome.tabs.create({ url: chrome.runtime.getURL("index.html") });
+});
+
+// Must not be an async function: newer Chrome versions treat a returned Promise as the
+// response, so an async listener would answer messages it doesn't handle with `undefined`.
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.type === "UPDATE_DNR_RULES") {
-    const response = await updateDNRRules(request.rules);
-    sendResponse(response);
+    console.log("background script received message:", request);
+    updateDNRRules(request.rules).then(sendResponse);
+    return true;
   }
   if (request.type === "REMOVE_ALL_DNR_RULES") {
-    const response = await removeAllDNRRules();
-    sendResponse(response);
+    console.log("background script received message:", request);
+    removeAllDNRRules().then(sendResponse);
+    return true;
   }
+  return false;
 });
 
 /**

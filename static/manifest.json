@@ -3,15 +3,10 @@
   "name": "Request Modifier Pro",
   "version": "1.0.0",
   "description": "Modify HTTP request headers, cookies, block or redirect requests. Syncs across devices with Firebase.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqD/3lmUDJo0+AdURmJd2tmpDIPc82S2ixioYhX5m+++7o2eQul29R11lyaYUzFGs+P9qMAwAvGCRAPdrt+42CsT5UGinxOO30/tEAaEvPMeTQKuKxr39QAW401H3jPf9/cuc/yufP639V0nxkHZfYUrwIN1C+GfoDhPqOjjogNvZnvqhcqnlGqSh0jG5eNC0MBJEkQmXMKbjGvzvtIEqodE4V5jNY+1LEfWZ/HOKBbCH7FZky0+FvgcAnG3yMWokcBJ0nftvibVFL/Q4WFKZqN2Xpsm3dvRIhSys1l4TNfB9Nyefux4oXoEGLFYSoD+PNPhiJM1bgO0jTftzeTfNoQIDAQAB",
   "permissions": ["declarativeNetRequest", "storage", "identity"],
   "host_permissions": ["http://*/*", "https://*/*"],
-  "action": {
-    "default_popup": "index.html"
-  },
-  "oauth2": {
-    "client_id": "669219191683-h8cucrvep0b89ivquovetnru2k4rlrb4.apps.googleusercontent.com",
-    "scopes": ["https://www.googleapis.com/auth/userinfo.email"]
-  },
+  "action": {},
   "content_scripts": [
     {
       "matches": ["<all_urls>"],

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID } from "$env/static/public";
   import { getAppContext } from "$lib/client/app_context.svelte";
   import { auth } from "$lib/client/firebase";
   import {
@@ -48,13 +49,35 @@
       return;
     }
 
-    const authTokenResult = await chrome.identity.getAuthToken({
+    // launchWebAuthFlow works whether or not the browser profile is signed in to Chrome,
+    // and in other Chromium browsers. getAuthToken does not.
+    const redirectUri = chrome.identity.getRedirectURL();
+    const nonce = crypto.randomUUID();
+    const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    authUrl.search = new URLSearchParams({
+      client_id: PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID,
+      response_type: "id_token",
+      redirect_uri: redirectUri,
+      scope: "openid email profile",
+      nonce,
+      prompt: "select_account",
+    }).toString();
+
+    const responseUrl = await chrome.identity.launchWebAuthFlow({
+      url: authUrl.toString(),
       interactive: true,
     });
+    if (!responseUrl) {
+      throw new Error("Google sign in was cancelled.");
+    }
 
-    const userCredential = await signInWithCredential(auth, GoogleAuthProvider.credential(null, authTokenResult.token));
+    const params = new URLSearchParams(new URL(responseUrl).hash.slice(1));
+    const idToken = params.get("id_token");
+    if (!idToken) {
+      throw new Error(params.get("error_description") || params.get("error") || "No ID token returned by Google.");
+    }
 
-    return userCredential;
+    return signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
   };
 
   const browserSignin = async () => {
