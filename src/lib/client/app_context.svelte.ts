@@ -1,17 +1,18 @@
+import type { SyncResult } from "$lib/client/rules_manager";
 import type { User } from "firebase/auth";
 
 import { getContext, setContext } from "svelte";
 
 export enum ResourceType {
-  "main_frame" = "main_frame",
-  "sub_frame" = "sub_frame",
-  "stylesheet" = "stylesheet",
-  "script" = "script",
-  "image" = "image",
-  "font" = "font",
-  "xmlhttprequest" = "xmlhttprequest",
-  "websocket" = "websocket",
-  "other" = "other",
+  main_frame = "main_frame",
+  sub_frame = "sub_frame",
+  stylesheet = "stylesheet",
+  script = "script",
+  image = "image",
+  font = "font",
+  xmlhttprequest = "xmlhttprequest",
+  websocket = "websocket",
+  other = "other",
 }
 
 export interface HeaderOperation {
@@ -41,18 +42,24 @@ export interface DBUser {
 
 class AppContext {
   isInteractive = $state(false);
-  isUpdateAvailable = $state(false);
 
   authUser = $state<User | null>();
   dbUser = $state<DBUser | null>();
 
   rules = $state<RequestRule[]>();
 
-  get isExtension() {
-    return !!(chrome?.runtime?.id && chrome?.identity);
+  /** Set when the account's data can't be read. */
+  loadError = $state(false);
+
+  /** Outcome of the last attempt to hand the rules to the browser. */
+  sync = $state<SyncResult | { status: "pending" }>({ status: "pending" });
+
+  get isEnabled() {
+    return this.dbUser?.isExtensionEnabled !== false;
   }
-  get isExtensionPopup() {
-    return !!chrome?.extension?.getViews({ type: "popup" })?.length;
+
+  get isExtension() {
+    return !!(globalThis.chrome?.runtime?.id && globalThis.chrome?.identity);
   }
 }
 

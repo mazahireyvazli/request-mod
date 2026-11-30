@@ -10,17 +10,48 @@ chrome.action.onClicked.addListener(async () => {
   await chrome.tabs.create({ url: chrome.runtime.getURL("index.html") });
 });
 
+// Web origins allowed to change rules. Keep in sync with content_scripts.matches in manifest.json.
+const APP_ORIGINS = ["https://request-mod.web.app", "https://request-mod.firebaseapp.com"];
+const DEV_ORIGIN = "http://localhost:3004";
+
+/**
+ * Rules control all of the user's traffic, so only the extension's own pages and the app's own
+ * site may change them.
+ * @param {chrome.runtime.MessageSender} sender
+ */
+function isTrustedSender(sender) {
+  if (sender.id !== chrome.runtime.id || !sender.origin) return false;
+  if (sender.origin === new URL(chrome.runtime.getURL("")).origin) return true;
+  if (sender.frameId !== 0) return false;
+
+  // Store installs have an update_url. Only unpacked development builds trust the dev server.
+  const isUnpacked = !chrome.runtime.getManifest().update_url;
+  return APP_ORIGINS.includes(sender.origin) || (isUnpacked && sender.origin === DEV_ORIGIN);
+}
+
+// Updates read the current rules before replacing them, so they must not overlap.
+let queue = Promise.resolve();
+
+/** @param {() => Promise<any>} task */
+function enqueue(task) {
+  const result = queue.then(task);
+  queue = result.catch(() => {});
+  return result;
+}
+
 // Must not be an async function: newer Chrome versions treat a returned Promise as the
 // response, so an async listener would answer messages it doesn't handle with `undefined`.
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (!isTrustedSender(sender)) return false;
+
   if (request.type === "UPDATE_DNR_RULES") {
     console.log("background script received message:", request);
-    updateDNRRules(request.rules).then(sendResponse);
+    enqueue(() => updateDNRRules(request.rules)).then(sendResponse);
     return true;
   }
   if (request.type === "REMOVE_ALL_DNR_RULES") {
     console.log("background script received message:", request);
-    removeAllDNRRules().then(sendResponse);
+    enqueue(() => removeAllDNRRules()).then(sendResponse);
     return true;
   }
   return false;
@@ -47,9 +78,8 @@ async function updateDNRRules(rules) {
       removedRuleIds: existingIds,
     };
   } catch (error) {
-    return {
-      error,
-    };
+    // Error objects don't survive messaging, so send the text
+    return { success: false, error: String(error?.message ?? error) };
   }
 }
 
@@ -73,9 +103,8 @@ async function removeAllDNRRules() {
       addedRuleIds: [],
     };
   } catch (error) {
-    return {
-      error,
-    };
+    // Error objects don't survive messaging, so send the text
+    return { success: false, error: String(error?.message ?? error) };
   }
 }
 

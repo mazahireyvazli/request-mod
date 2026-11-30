@@ -1,40 +1,53 @@
 import type { RequestRule } from "$lib/client/app_context.svelte";
 
-export async function updateExtensionDNRRules(rules: RequestRule[]) {
-  if (!chrome?.runtime) {
-    window.postMessage(
-      {
-        type: "UPDATE_DNR_RULES",
-        rules,
-      },
-      "*",
-    );
-  }
+export type SyncResult = { status: "applied" } | { status: "error"; message: string } | { status: "unreachable" };
 
-  chrome?.runtime?.sendMessage({ type: "UPDATE_DNR_RULES", rules }, (response) => {
-    if (response && response.success) {
-      console.log("DNR rules updated successfully.", response);
-    } else {
-      console.error("Failed to update DNR rules:", response);
-    }
+type Message = { type: "UPDATE_DNR_RULES"; rules: RequestRule[] } | { type: "REMOVE_ALL_DNR_RULES" };
+
+const REPLY_TIMEOUT = 2500;
+
+function toResult(response: { success?: boolean; error?: unknown } | undefined): SyncResult {
+  if (response?.success) return { status: "applied" };
+  if (!response) return { status: "unreachable" };
+  return { status: "error", message: typeof response.error === "string" ? response.error : "" };
+}
+
+/** On the website the extension's content script relays the message and posts the result back. */
+function sendThroughPage(message: Message): Promise<SyncResult> {
+  return new Promise((resolve) => {
+    const requestId = crypto.randomUUID();
+    const finish = (result: SyncResult) => {
+      clearTimeout(timer);
+      window.removeEventListener("message", onMessage);
+      resolve(result);
+    };
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== window || event.data?.type !== "DNR_RULES_RESULT") return;
+      if (event.data.requestId === requestId) finish(toResult(event.data.response));
+    };
+    const timer = setTimeout(() => finish({ status: "unreachable" }), REPLY_TIMEOUT);
+
+    window.addEventListener("message", onMessage);
+    window.postMessage({ ...message, requestId }, window.location.origin);
   });
 }
 
-export async function removeAllDNRRules() {
-  if (!chrome?.runtime) {
-    window.postMessage(
-      {
-        type: "REMOVE_ALL_DNR_RULES",
-      },
-      "*",
-    );
-  }
+async function send(message: Message): Promise<SyncResult> {
+  // `chrome` doesn't exist outside Chromium, and on web pages `runtime.id` is never set.
+  const runtime = globalThis.chrome?.runtime;
+  if (!runtime?.id) return sendThroughPage(message);
 
-  chrome?.runtime?.sendMessage({ type: "REMOVE_ALL_DNR_RULES" }, (response) => {
-    if (response && response.success) {
-      console.log("All DNR rules removed successfully.", response);
-    } else {
-      console.error("Failed to remove all DNR rules:", response);
-    }
-  });
+  try {
+    return toResult(await runtime.sendMessage(message));
+  } catch (error) {
+    return { status: "error", message: error instanceof Error ? error.message : "" };
+  }
+}
+
+export function updateExtensionDNRRules(rules: RequestRule[]) {
+  return send({ type: "UPDATE_DNR_RULES", rules });
+}
+
+export function removeAllDNRRules() {
+  return send({ type: "REMOVE_ALL_DNR_RULES" });
 }

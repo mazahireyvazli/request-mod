@@ -4,7 +4,7 @@ A Chrome extension **and** companion web app for modifying HTTP requests. Create
 **modify request/response headers**, **block**, or **redirect** requests, and have them sync
 across all your devices through Firebase.
 
-The same SvelteKit application powers both the extension popup and the standalone website, so
+The same SvelteKit application powers both the extension page and the standalone website, so
 you can manage your rules from either place and they stay in sync in real time.
 
 ## Features
@@ -48,9 +48,14 @@ Firestore ──(onSnapshot)──▶ Web app (+layout.svelte)
 - `static/background.js` — service worker that converts rules to the DNR format and calls
   `chrome.declarativeNetRequest.updateDynamicRules`.
 - `src/lib/client/rules_manager.ts` — the same conversion logic, used when running inside the
-  extension popup directly.
+  extension page directly.
 
-Inside the extension popup the DNR APIs are available directly, so no messaging round-trip is needed.
+The content script runs only on the app's own origins, and `background.js` rejects messages from any
+other sender. If you add a domain, list it in both `static/manifest.json` (`content_scripts.matches`)
+and `static/background.js` (`APP_ORIGINS`). The dev origin (`http://localhost:3004`) is trusted only
+by unpacked builds.
+
+Inside the extension page the DNR APIs are available directly, so no messaging round-trip is needed.
 
 ## Tech stack
 
@@ -69,15 +74,19 @@ src/
   routes/
     +layout.svelte           App shell, auth + Firestore subscription, DNR bridge
     +page.svelte             Rules dashboard
-    rules/create/            Create-rule page
+    rules/create/            Create-rule page (optionally from a template)
     rules/edit/[id]/         Edit-rule page
   lib/
     client/
       firebase.ts            Firebase app/init
       firestore.ts           Firestore CRUD for rules
       app_context.svelte.ts  Shared app state + RequestRule / HeaderOperation types
-      rules_manager.ts       RequestRule → DNR conversion (extension context)
-    components/              Header, Sidebar, LoginModal, settings, etc.
+      rules_manager.ts       Sends rules to the extension, reports the result
+      rule_actions.ts        Delete with undo, duplicate
+    utils/
+      rules.ts               Rule defaults, templates, labels, validation
+      url_filter.ts          URL filter parsing and matching
+    components/              RuleCard, RuleEditor, Header, StatusBanner, etc.
   sw.ts                      PWA cache service worker (web app only)
 static/
   manifest.json             MV3 extension manifest
@@ -143,7 +152,7 @@ scripts external for Manifest V3 compliance. The output is written to `build/`.
 2. Open `chrome://extensions` and enable **Developer mode**.
 3. Click **Load unpacked** and select the `build/` directory.
 
-The popup, background service worker, and content script are all included in the build output.
+The app page, background service worker, and content script are all included in the build output.
 
 ## Deployment (web app)
 

@@ -2,9 +2,11 @@
   import { PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID } from "$env/static/public";
   import { getAppContext } from "$lib/client/app_context.svelte";
   import { auth } from "$lib/client/firebase";
+  import Icon from "$lib/components/Icon/Icon.svelte";
   import {
     createUserWithEmailAndPassword,
     GoogleAuthProvider,
+    sendPasswordResetEmail,
     signInWithCredential,
     signInWithEmailAndPassword,
     signInWithPopup,
@@ -15,32 +17,71 @@
   let authEmail = $state("");
   let authPassword = $state("");
   let authError = $state("");
+  let authNotice = $state("");
+  let showPassword = $state(false);
   let isRegistering = $state(false);
   let authLoading = $state(false);
 
-  async function handleAuth() {
+  const ERRORS: Record<string, string> = {
+    "auth/invalid-credential": "That email and password don't match. Try again or reset your password.",
+    "auth/wrong-password": "That email and password don't match. Try again or reset your password.",
+    "auth/user-not-found": "That email and password don't match. Try again or reset your password.",
+    "auth/invalid-email": "Enter a valid email address.",
+    "auth/email-already-in-use": "An account with this email already exists. Sign in instead.",
+    "auth/weak-password": "Use at least 6 characters for your password.",
+    "auth/too-many-requests": "Too many attempts. Wait a few minutes and try again.",
+    "auth/network-request-failed": "Can't reach the server. Check your connection and try again.",
+    "auth/popup-blocked": "Your browser blocked the Google window. Allow pop-ups and try again.",
+  };
+
+  const CANCELLED = new Set(["auth/popup-closed-by-user", "auth/cancelled-popup-request"]);
+
+  function describeError(error: any, fallback: string) {
+    return ERRORS[error?.code] ?? fallback;
+  }
+
+  async function handleAuth(event: SubmitEvent) {
+    event.preventDefault();
     if (!auth) return;
-    if (!authEmail.trim() || !authPassword.trim()) {
-      authError = "Please enter email and password.";
+
+    authError = "";
+    authNotice = "";
+    if (!authEmail.trim() || !authPassword) {
+      authError = "Enter your email and password.";
       return;
     }
 
-    authError = "";
     authLoading = true;
-
     try {
       if (isRegistering) {
-        await createUserWithEmailAndPassword(auth, authEmail, authPassword);
+        await createUserWithEmailAndPassword(auth, authEmail.trim(), authPassword);
       } else {
-        await signInWithEmailAndPassword(auth, authEmail, authPassword);
+        await signInWithEmailAndPassword(auth, authEmail.trim(), authPassword);
       }
-      authEmail = "";
-      authPassword = "";
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      authError = err.message || "Authentication failed.";
+      authError = describeError(err, isRegistering ? "Couldn't create your account." : "Couldn't sign you in.");
     } finally {
       authLoading = false;
+    }
+  }
+
+  async function resetPassword() {
+    if (!auth) return;
+
+    authError = "";
+    authNotice = "";
+    if (!authEmail.trim()) {
+      authError = "Enter your email first, then choose “Forgot password?” again.";
+      return;
+    }
+
+    try {
+      await sendPasswordResetEmail(auth, authEmail.trim());
+      authNotice = "If that email has an account, a reset link is on its way.";
+    } catch (err) {
+      console.error(err);
+      authError = describeError(err, "Couldn't send the reset email.");
     }
   }
 
@@ -99,80 +140,227 @@
   async function handleGoogleSignIn() {
     if (!auth) return;
     authError = "";
+    authNotice = "";
     authLoading = true;
 
     try {
       if (appContext.isExtension) {
-        // Inside extension service workers / popups, we use chrome.identity.getAuthToken
         await extensionSignin();
       } else {
-        // Standard Web mode
         await browserSignin();
-        authLoading = false;
       }
     } catch (err: any) {
       console.error("Google sign in failed:", err);
-      authError = err.message || "Google sign in failed.";
+      if (!CANCELLED.has(err?.code)) {
+        authError = describeError(err, err?.message || "Couldn't sign in with Google.");
+      }
+    } finally {
       authLoading = false;
     }
   }
 </script>
 
-<div class="login-overlay">
-  <div class="card auth-card login-modal">
-    <div style="text-align: center; margin-bottom: 1.5rem;">
-      <h1 style="font-size: 1.5rem; margin-bottom: 0.5rem; color: #007bff;">Request Modifier Pro</h1>
-      <p style="color: #666; font-size: 0.9rem;">Please sign in to access your request modification rules.</p>
-    </div>
+<svelte:head><title>Sign in – Request Modifier Pro</title></svelte:head>
 
-    {#if authError}
-      <div class="error-msg">{authError}</div>
-    {/if}
+<div class="login">
+  <div class="panel">
+    <h1>{isRegistering ? "Create your account" : "Sign in"}</h1>
+    <p class="lead">Change, block, and redirect browser requests. Your rules follow you to every device.</p>
 
-    <div class="form-group">
-      <label for="email">Email</label>
-      <input type="email" id="email" bind:value={authEmail} placeholder="you@example.com" />
-    </div>
-    <div class="form-group">
-      <label for="password">Password</label>
-      <input type="password" id="password" bind:value={authPassword} placeholder="••••••••" />
-    </div>
-    <div class="auth-buttons">
-      <button class="btn btn-primary" onclick={handleAuth} disabled={authLoading} style="width: 100%;">
-        {authLoading ? "Please wait..." : isRegistering ? "Sign Up" : "Sign In"}
+    <button type="button" class="btn google" onclick={handleGoogleSignIn} disabled={authLoading}>
+      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+        <path
+          fill="#EA4335"
+          d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+        />
+        <path
+          fill="#4285F4"
+          d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+        />
+        <path
+          fill="#FBBC05"
+          d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+        />
+        <path
+          fill="#34A853"
+          d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+        />
+      </svg>
+      Continue with Google
+    </button>
+
+    <div class="or"><span>or use email</span></div>
+
+    <form onsubmit={handleAuth} novalidate>
+      <div class="field">
+        <label for="email">Email</label>
+        <input class="input" type="email" id="email" autocomplete="email" bind:value={authEmail} />
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <label class="field-label" for="password">Password</label>
+          {#if !isRegistering}
+            <button type="button" class="btn-text" onclick={resetPassword}>Forgot password?</button>
+          {/if}
+        </div>
+        <div class="password">
+          <input
+            class="input"
+            type={showPassword ? "text" : "password"}
+            id="password"
+            autocomplete={isRegistering ? "new-password" : "current-password"}
+            bind:value={authPassword}
+          />
+          <button
+            type="button"
+            class="btn-text"
+            aria-pressed={showPassword}
+            aria-label="Show password"
+            onclick={() => (showPassword = !showPassword)}>{showPassword ? "Hide" : "Show"}</button
+          >
+        </div>
+        {#if isRegistering}<p class="hint">At least 6 characters.</p>{/if}
+      </div>
+
+      <div role="alert">
+        {#if authError}<p class="message error"><Icon name="alert" size={16} /> {authError}</p>{/if}
+      </div>
+      <div role="status">
+        {#if authNotice}<p class="message">{authNotice}</p>{/if}
+      </div>
+
+      <button type="submit" class="btn btn-primary" disabled={authLoading}>
+        {authLoading ? "One moment…" : isRegistering ? "Create account" : "Sign in"}
       </button>
+    </form>
 
+    <p class="switch-mode">
+      {isRegistering ? "Already have an account?" : "New here?"}
       <button
-        class="btn btn-secondary google-btn"
-        onclick={handleGoogleSignIn}
-        disabled={authLoading}
-        style="margin-top: 0.5rem; display: flex; gap: 0.5rem; width: 100%; justify-content: center; background: #ea4335; color: white;"
+        type="button"
+        class="btn-text"
+        onclick={() => {
+          isRegistering = !isRegistering;
+          authError = "";
+          authNotice = "";
+        }}>{isRegistering ? "Sign in" : "Create an account"}</button
       >
-        <svg style="width: 18px; height: 18px;" viewBox="0 0 24 24">
-          <path
-            fill="currentColor"
-            d="M21.35,11.1H12V12.9H18c-0.22,1.25-1.04,2.3-2.15,3L17.5,17.4A8.86,8.86,0,0,0,21.35,11.1Z"
-          />
-          <path
-            fill="currentColor"
-            d="M12,21.35A8.86,8.86,0,0,0,18,17.4L16.35,15.9A5.6,5.6,0,0,1,12,18a5.55,5.63,0,0,1-5.18-3.83L5.18,15.42A8.93,8.93,0,0,0,12,21.35Z"
-          />
-          <path fill="currentColor" d="M6.82,14.17A5.55,5.63,0,0,1,6.82,9.83L5.18,8.58A8.93,8.93,0,0,0,5.18,15.42Z" />
-          <path
-            fill="currentColor"
-            d="M12,6A5.55,5.63,0,0,1,16.35,8.1L17.7,6.75A8.93,8.93,0,0,0,12,2.65,8.93,8.93,0,0,0,5.18,8.58L6.82,9.83A5.55,5.63,0,0,1,12,6Z"
-          />
-        </svg>
-        Sign in with Google
-      </button>
-
-      <button
-        class="btn btn-link"
-        onclick={() => (isRegistering = !isRegistering)}
-        style="margin-top: 0.5rem; width: 100%; text-align: center;"
-      >
-        {isRegistering ? "Already have an account? Sign In" : "Need an account? Sign Up"}
-      </button>
-    </div>
+    </p>
   </div>
 </div>
+
+<style>
+  .login {
+    display: grid;
+    place-items: center;
+    min-height: 100%;
+    padding: 2rem 1rem;
+  }
+
+  .panel {
+    width: 100%;
+    max-width: 25rem;
+    padding: 2rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  .lead {
+    margin: 0.5rem 0 1.5rem;
+    color: var(--ink-soft);
+  }
+
+  .google,
+  form .btn-primary {
+    width: 100%;
+    min-height: 2.75rem;
+  }
+
+  .google {
+    border-color: var(--line-strong);
+  }
+
+  .or {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 1.25rem 0;
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+  }
+
+  .or::before,
+  .or::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--line);
+  }
+
+  form {
+    display: grid;
+    gap: 1rem;
+  }
+
+  form > [role]:empty {
+    display: none;
+  }
+
+  .label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 1.5rem;
+  }
+
+  .label-row .btn-text {
+    min-height: 1.5rem;
+    padding: 0;
+  }
+
+  .password {
+    position: relative;
+  }
+
+  .password .input {
+    padding-right: 4rem;
+  }
+
+  .password .btn-text {
+    position: absolute;
+    inset: 0.25rem 0.375rem auto auto;
+  }
+
+  .message {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--radius-s);
+    background: var(--live-bg);
+    font-size: 0.875rem;
+  }
+
+  .message.error {
+    background: var(--stop-bg);
+    color: var(--stop);
+  }
+
+  .message > :global(svg) {
+    margin-top: 0.125rem;
+  }
+
+  .switch-mode {
+    margin-top: 1.25rem;
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+    text-align: center;
+  }
+</style>

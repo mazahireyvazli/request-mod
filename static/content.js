@@ -1,37 +1,18 @@
-// Run this inside your extension's content script
-window.addEventListener("message", (event) => {
-  // Security check: Only accept messages from the same page context
+// Relays rule updates from the page to the extension's service worker, then posts the result back.
+window.addEventListener("message", async (event) => {
+  // Only this page's own messages. background.js also checks the page's origin.
   if (event.source !== window) return;
 
-  // Filter and check for your specific payload identifier
-  if (event.data && event.data.type === "UPDATE_DNR_RULES") {
-    void updateExtensionDNRRules(event.data.rules);
+  const { type, rules, requestId } = event.data ?? {};
+  if (type !== "UPDATE_DNR_RULES" && type !== "REMOVE_ALL_DNR_RULES") return;
+
+  let response;
+  try {
+    response = await chrome.runtime.sendMessage({ type, rules });
+  } catch (error) {
+    // Happens when the extension was reloaded or updated after this page loaded
+    response = { success: false, error: String(error?.message ?? error) };
   }
 
-  if (event.data && event.data.type === "REMOVE_ALL_DNR_RULES") {
-    void removeAllDNRRules();
-  }
+  window.postMessage({ type: "DNR_RULES_RESULT", requestId, response }, window.location.origin);
 });
-
-/**
- * @param {import("$lib/client/app_context.svelte").RequestRule[]} rules
- */
-async function updateExtensionDNRRules(rules) {
-  chrome?.runtime?.sendMessage({ type: "UPDATE_DNR_RULES", rules }, (response) => {
-    if (response && response.success) {
-      console.log("DNR rules updated successfully.", response);
-    } else {
-      console.error("Failed to update DNR rules:", response);
-    }
-  });
-}
-
-async function removeAllDNRRules() {
-  chrome?.runtime?.sendMessage({ type: "REMOVE_ALL_DNR_RULES" }, (response) => {
-    if (response && response.success) {
-      console.log("All DNR rules removed successfully.", response);
-    } else {
-      console.error("Failed to remove all DNR rules:", response);
-    }
-  });
-}
