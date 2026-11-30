@@ -59,7 +59,7 @@ Inside the extension page the DNR APIs are available directly, so no messaging r
 
 ## Tech stack
 
-- [SvelteKit](https://svelte.dev/docs/kit) 2 + [Svelte](https://svelte.dev) 5 (runes mode)
+- [SvelteKit](https://svelte.dev/docs/kit) 3 + [Svelte](https://svelte.dev) 5 (runes mode)
 - [Firebase](https://firebase.google.com/) — Auth + Firestore
 - Chrome Extension **Manifest V3** (`declarativeNetRequest`, service worker, content script)
 - [Bun](https://bun.sh/) as the package manager and runtime
@@ -87,7 +87,8 @@ src/
       rules.ts               Rule defaults, templates, labels, validation
       url_filter.ts          URL filter parsing and matching
     components/              RuleCard, RuleEditor, Header, StatusBanner, etc.
-  sw.ts                      PWA cache service worker (web app only)
+  env.ts                     Public environment variable declarations
+  service-worker/            PWA cache service worker (web app only)
 static/
   manifest.json             MV3 extension manifest
   background.js             Extension service worker (DNR updates)
@@ -99,6 +100,7 @@ static/
 ### Prerequisites
 
 - [Bun](https://bun.sh/)
+- Node.js 22.17 or newer
 - A Firebase project with **Authentication** (Google provider) and **Firestore** enabled
 
 ### Setup
@@ -113,6 +115,7 @@ PUBLIC_FIREBASE_PROJECT_ID=...
 PUBLIC_FIREBASE_STORAGE_BUCKET=...
 PUBLIC_FIREBASE_MESSAGING_SENDER_ID=...
 PUBLIC_FIREBASE_APP_ID=...
+PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID=...
 ```
 
 Install dependencies and start the dev server:
