@@ -90,13 +90,9 @@
 
 <style>
   aside {
-    position: sticky;
-    top: 8rem;
     display: grid;
-    gap: 1.25rem;
-    padding: 1.25rem;
-    border-radius: var(--radius);
-    background: light-dark(#e1e8eb, #1f272c);
+    align-content: start;
+    gap: 1.5rem;
     font-size: 0.9375rem;
   }
 
@@ -107,14 +103,15 @@
   }
 
   section + section {
-    padding-top: 1.25rem;
-    border-top: 1px solid light-dark(#c9d3d8, #35424a);
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
   }
 
   h2,
   label {
-    font-size: 0.9375rem;
-    font-weight: 650;
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
   }
 
   p,
@@ -148,11 +145,5 @@
 
   .result.yes {
     color: var(--live);
-  }
-
-  @media (max-width: 860px) {
-    aside {
-      position: static;
-    }
   }
 </style>

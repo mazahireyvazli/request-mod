@@ -16,6 +16,7 @@ you can manage your rules from either place and they stay in sync in real time.
   `script`, `image`, and more.
 - **Per-rule and per-header toggles** — enable/disable an entire rule or individual header operations.
 - **Cross-device sync** — rules are stored per user in Firestore and streamed live to every session.
+- **Try a request** — paste a URL to see which rules act on it and what changes.
 - **Edit anywhere** — change rules from the website without opening the extension; updates are applied
   in the background automatically.
 - **Google sign-in** — authentication via Firebase Auth (Chrome `identity` in the extension).
@@ -84,9 +85,10 @@ src/
       rules_manager.ts       Sends rules to the extension, reports the result
       rule_actions.ts        Delete with undo, duplicate
     utils/
+      simulate.ts            What the rules do to a given request
       rules.ts               Rule defaults, templates, labels, validation
       url_filter.ts          URL filter parsing and matching
-    components/              RuleCard, RuleEditor, Header, StatusBanner, etc.
+    components/              Landing, RuleCard, RuleEditor, RequestInspector, etc.
   env.ts                     Public environment variable declarations
   service-worker/            PWA cache service worker (web app only)
 static/

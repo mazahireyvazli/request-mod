@@ -47,7 +47,8 @@ class AppContext {
   authUser = $state<User | null>();
   dbUser = $state<DBUser | null>();
 
-  rules = $state<RequestRule[]>();
+  /** Raw, with unchanged rules kept as the same objects, so only what changed re-renders. */
+  rules = $state.raw<RequestRule[]>();
 
   /** Set when the account's data can't be read. */
   loadError = $state(false);

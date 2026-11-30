@@ -1,9 +1,29 @@
 import type { getAppContext, RequestRule } from "#lib/client/app_context.svelte.ts";
 
-import { deleteRuleById, getNextDNRId, insertRule } from "#lib/client/firestore.ts";
+import { deleteRuleById, getNextDNRId, insertRule, updateRuleById } from "#lib/client/firestore.ts";
 import { toasts } from "#lib/client/toasts.svelte.ts";
 
 type AppContext = ReturnType<typeof getAppContext>;
+
+/**
+ * Changes a rule locally at once, then saves it. Changes made right after each other build on one
+ * another instead of on a stale copy. If saving fails, Firestore restores the old rule.
+ */
+export async function patchRule(appContext: AppContext, ruleId: string, changes: Partial<RequestRule>) {
+  const uid = appContext.authUser?.uid;
+  const rule = appContext.rules?.find((r) => r.id === ruleId);
+  if (!uid || !rule) return false;
+
+  appContext.rules = appContext.rules?.map((r) => (r.id === ruleId ? { ...r, ...changes } : r));
+  try {
+    await updateRuleById(uid, ruleId, changes);
+    return true;
+  } catch (error) {
+    console.error("Failed to update rule:", error);
+    toasts.error(`Couldn't save “${rule.name}”. Check your connection and try again.`);
+    return false;
+  }
+}
 
 export async function deleteRuleWithUndo(appContext: AppContext, rule: RequestRule) {
   const uid = appContext.authUser?.uid;

@@ -79,16 +79,17 @@
     height: 2.25rem;
     padding: 0;
     overflow: hidden;
-    border: 1px solid var(--line);
+    border: 1px solid var(--pine-line);
     border-radius: 50%;
-    background: var(--sunken);
+    background: var(--pine-line);
+    color: var(--on-pine);
     font-size: 0.9375rem;
     font-weight: 700;
     cursor: pointer;
   }
 
   .avatar:hover {
-    border-color: var(--line-strong);
+    border-color: var(--mint);
   }
 
   img {

@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { toasts } from "#lib/client/toasts.svelte.ts";
   import Icon from "#lib/components/Icon/Icon.svelte";
-  import QuickEdit from "#lib/components/QuickEdit/QuickEdit.svelte";
+  import { Autosave } from "#lib/utils/autosave.ts";
   import { validateRedirectUrl } from "#lib/utils/rules.ts";
-  import { tick } from "svelte";
+  import { onDestroy, untrack } from "svelte";
 
   interface Props {
     url: string;
@@ -13,101 +14,179 @@
 
   const { url, ruleName, onsave }: Props = $props();
 
-  let draft = $state<string | null>(null);
-  let error = $state("");
-  let box = $state<HTMLDivElement>();
+  let draft = $state(untrack(() => url));
+  let saved = untrack(() => url);
+  let atFocus = untrack(() => url);
+  let focused = $state(false);
+  let status = $state<"idle" | "saving" | "saved">("idle");
+  let statusTimer: ReturnType<typeof setTimeout> | undefined;
 
-  async function edit() {
-    draft = url;
-    error = "";
-    await tick();
-    const input = box?.querySelector("input");
-    input?.focus();
-    input?.select();
+  const error = $derived(validateRedirectUrl(draft));
+  const autosave = new Autosave(() => void commit());
+
+  /** Saves on their way. A failed one puts the old URL back, which isn't a change from elsewhere. */
+  let inFlight = 0;
+
+  // Follow changes from elsewhere, unless the user is in the middle of one
+  function follow() {
+    if (inFlight > 0 || url === saved || draft !== saved) return;
+    saved = draft = url;
   }
 
-  async function close(returnFocus: boolean) {
-    draft = null;
-    if (!returnFocus) return;
-    await tick();
-    box?.querySelector<HTMLElement>("button")?.focus();
-  }
+  $effect(() => {
+    void url;
+    untrack(follow);
+  });
 
-  function save(via: "keyboard" | "blur") {
-    if (draft === null) return true;
-
+  async function commit() {
     const updated = draft.trim();
-    if (updated !== url) {
-      error = validateRedirectUrl(updated) ?? "";
-      if (error) return false;
+    if (updated === saved || validateRedirectUrl(updated)) return;
 
-      void onsave(updated).then((saved) => {
-        if (!saved && draft === null) draft = updated;
-      });
+    const before = saved;
+    saved = updated;
+    status = "saving";
+    clearTimeout(statusTimer);
+
+    inFlight++;
+    const ok = await onsave(updated);
+    inFlight--;
+
+    if (!ok) {
+      // Keep the text, so the next keystroke or blur tries again
+      if (saved === updated) saved = before;
+      status = "idle";
+      return;
     }
-
-    void close(via === "keyboard");
-    return true;
+    follow();
+    if (saved === updated) {
+      status = "saved";
+      statusTimer = setTimeout(() => (status = "idle"), 1200);
+    }
   }
+
+  function onblur() {
+    focused = false;
+    autosave.flush();
+    if (error && draft !== saved && document.hasFocus()) {
+      toasts.show(`${error} Kept the previous URL.`);
+      draft = saved;
+    } else if (draft !== saved) {
+      void commit();
+    }
+  }
+
+  function onkeydown(event: KeyboardEvent & { currentTarget: HTMLInputElement }) {
+    if (event.key === "Enter") {
+      autosave.flush();
+      if (!error) event.currentTarget.blur();
+    } else if (event.key === "Escape") {
+      autosave.cancel();
+      draft = atFocus;
+      void commit();
+      event.currentTarget.blur();
+    }
+  }
+
+  onDestroy(() => {
+    autosave.flush();
+    clearTimeout(statusTimer);
+  });
 </script>
 
-<div bind:this={box}>
-  {#if draft !== null}
-    <QuickEdit label="Edit redirect of {ruleName}" {error} onsave={save} oncancel={() => close(true)}>
-      <input
-        class="input code"
-        type="url"
-        aria-label="Redirect to"
-        aria-invalid={!!error}
-        placeholder="https://mocks.example.com/users.json"
-        autocomplete="off"
-        spellcheck="false"
-        bind:value={draft}
-      />
-    </QuickEdit>
-  {:else}
-    <div class="view">
-      <Icon name="redirect" size={15} />
-      <button title="Click to edit" aria-label="Edit redirect URL: {url || 'empty'}" onclick={edit}>
-        {#if url}{url}{:else}<em>No target URL</em>{/if}
-      </button>
-    </div>
-  {/if}
+<svelte:window onpagehide={() => autosave.flush()} />
+
+<div class="row">
+  <Icon name="redirect" size={15} />
+  <input
+    type="url"
+    placeholder="https://mocks.example.com/users.json"
+    title={focused ? undefined : draft}
+    aria-label="Redirect {ruleName} to"
+    aria-invalid={!!error}
+    autocomplete="off"
+    spellcheck="false"
+    bind:value={draft}
+    oninput={() => autosave.schedule()}
+    onfocus={() => {
+      focused = true;
+      atFocus = saved;
+    }}
+    {onblur}
+    {onkeydown}
+  />
+  <span class="status" role="status">{status === "saving" ? "Saving" : status === "saved" ? "Saved" : ""}</span>
+  {#if focused && error}<p class="error" role="alert">{error}</p>{/if}
 </div>
 
 <style>
-  .view {
-    display: flex;
+  .row {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 4.25rem;
     align-items: center;
     gap: 0.25rem;
-    min-height: 2.25rem;
-    padding: 0.125rem 0.75rem;
+    min-height: 2.5rem;
+    padding: 0 0.75rem 0 0.5rem;
     color: var(--route);
   }
 
-  button {
+  input {
+    width: 100%;
     min-width: 0;
-    min-height: 1.75rem;
-    padding: 0.125rem 0.375rem;
+    height: 2rem;
+    padding: 0 0.5rem;
     border: 1px solid transparent;
-    border-radius: 4px;
+    border-radius: 5px;
     background: none;
     color: var(--ink);
     font-family: var(--mono);
     font-size: 0.8125rem;
-    text-align: left;
-    overflow-wrap: anywhere;
-    cursor: text;
+    font-variant-ligatures: none;
+    text-overflow: ellipsis;
   }
 
-  button:hover {
-    border-color: var(--line-strong);
-    background: var(--surface);
+  input:hover {
+    border-color: var(--line);
+    background: var(--sunken);
+  }
+
+  input:focus {
+    border-color: var(--live);
+    outline: none;
+    background: var(--bg);
+    text-overflow: clip;
+  }
+
+  input[aria-invalid="true"] {
+    border-color: var(--stop);
+  }
+
+  .status {
+    color: var(--live);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .error {
+    position: absolute;
+    z-index: 3;
+    top: calc(100% - 2px);
+    left: 2rem;
+    max-width: calc(100% - 3rem);
+    padding: 0.375rem 0.625rem;
+    border-radius: 6px;
+    background: var(--stop);
+    color: light-dark(#fff, #2a0b08);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    box-shadow: var(--shadow-float);
   }
 
   @media (max-width: 640px) {
-    button {
-      min-height: 2.5rem;
+    input {
+      height: 2.5rem;
+      font-size: 1rem;
     }
   }
 </style>

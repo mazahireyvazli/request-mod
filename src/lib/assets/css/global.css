@@ -1,35 +1,43 @@
 /*
- * Colour carries state, not decoration: green = live, amber = paused, red = stops or fails.
- * Everything that isn't a state is ink on a cool neutral.
+ * Pine is the brand and green means live. Amber = paused, red = stops, blue = sent elsewhere.
+ * The track (a line requests travel along) is the one decorative idea; everything else stays quiet.
  */
 :root {
   color-scheme: light dark;
 
-  --bg: light-dark(#edf1f3, #161c20);
-  --surface: light-dark(#ffffff, #1f272c);
-  --sunken: light-dark(#f4f7f8, #1a2125);
-  --line: light-dark(#d7dfe3, #323d44);
-  --line-strong: light-dark(#85939b, #6f808a);
+  --bg: light-dark(#f1f5f3, #0f1714);
+  --surface: light-dark(#ffffff, #15201c);
+  --sunken: light-dark(#f5f8f6, #111a17);
+  --line: light-dark(#dbe4df, #283630);
+  --line-strong: light-dark(#7d8f86, #6b8077);
 
-  --ink: light-dark(#17232b, #e8eef1);
-  --ink-soft: light-dark(#52626c, #a5b3bb);
-  --ink-inverse: light-dark(#ffffff, #14191c);
+  --ink: light-dark(#0d211a, #e8f1ec);
+  --ink-soft: light-dark(#4d6158, #a2b5ac);
+  --ink-inverse: light-dark(#ffffff, #0b1a15);
 
-  --live: light-dark(#0a7553, #4cc596);
-  --live-bg: light-dark(#e0f3ea, #173a2e);
-  --paused: light-dark(#8a5300, #e9b25c);
+  /* The same in both themes */
+  --pine: #0c3429;
+  --pine-deep: #082820;
+  --pine-line: #2a5a4a;
+  --on-pine: #f2faf6;
+  --on-pine-soft: #a9ccbd;
+  --mint: #7fe0b3;
+
+  --live: light-dark(#08714f, #58cf9f);
+  --live-bg: light-dark(#dcf3e8, #14382b);
+  --paused: light-dark(#8a5300, #f0b95f);
   --paused-bg: light-dark(#fdf0d9, #3a2d15);
   --stop: light-dark(#b3261e, #ff9389);
   --stop-bg: light-dark(#fdeae8, #43201e);
   --route: light-dark(#1f57b8, #8ab6ff);
-  --route-bg: light-dark(#e6eefb, #1e3150);
+  --route-bg: light-dark(#e6eefb, #1b2f4d);
 
   --radius-s: 6px;
   --radius: 10px;
   --shadow-float: 0 10px 30px light-dark(rgb(23 35 43 / 0.16), rgb(0 0 0 / 0.5));
 
   --font: "Schibsted Grotesk Variable", system-ui, sans-serif;
-  --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
 
   font-family: var(--font);
   font-size: 100%;
@@ -87,6 +95,12 @@ a {
   color: inherit;
 }
 
+code,
+.input.code {
+  /* "://" and "||" must look like what is typed */
+  font-variant-ligatures: none;
+}
+
 code {
   font-family: var(--mono);
   font-size: 0.8125rem;
@@ -111,7 +125,60 @@ code {
   width: 100%;
   max-width: 62rem;
   margin: 0 auto;
-  padding: 2rem 1.5rem 5rem;
+  padding: 2rem clamp(1rem, 4vw, 3.5rem) 5rem;
+}
+
+/* App frame: work on the left, the live inspector on the right */
+
+.frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 25rem;
+  min-height: 100%;
+}
+
+.frame > .work {
+  min-width: 0;
+  padding: 2rem clamp(1rem, 4vw, 3.5rem) 6rem;
+}
+
+.frame > .work > * {
+  max-width: 56rem;
+}
+
+.frame > .side {
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.frame > .side > * {
+  position: sticky;
+  top: 0;
+  max-height: calc(100dvh - 4rem);
+  overflow-y: auto;
+  padding: 2rem 1.75rem 3rem;
+}
+
+@media (max-width: 1080px) {
+  .frame {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .frame > .side {
+    grid-row: 1;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .frame > .side > * {
+    position: static;
+    max-height: none;
+    padding: 1rem clamp(1rem, 4vw, 3.5rem);
+  }
+
+  .frame > .work {
+    padding-top: 1.5rem;
+  }
 }
 
 /* Buttons */
@@ -139,13 +206,18 @@ code {
 }
 
 .btn-primary {
-  border-color: var(--ink);
-  background: var(--ink);
+  border-color: var(--live);
+  background: var(--live);
   color: var(--ink-inverse);
 }
 
 .btn-primary:hover {
-  background: color-mix(in srgb, var(--ink) 86%, var(--bg));
+  border-color: var(--live);
+  background: color-mix(in srgb, var(--live) 88%, var(--ink));
+}
+
+.btn:active {
+  translate: 0 1px;
 }
 
 .btn-danger {
@@ -233,6 +305,15 @@ code {
   font-size: 0.875rem;
 }
 
+select.input {
+  appearance: none;
+  padding-right: 2.25rem;
+  background: var(--surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23708278' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    right 0.75rem center / 1rem no-repeat;
+  text-overflow: ellipsis;
+}
+
 .input::placeholder {
   color: var(--ink-soft);
   opacity: 0.85;
@@ -258,6 +339,11 @@ code {
   font-weight: 500;
 }
 
+/* Chrome's arrow for inputs with suggestions. The suggestions still open while typing. */
+input::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+
 /* Segmented choice: radio inputs inside labels */
 
 .segmented {
@@ -265,7 +351,7 @@ code {
   max-width: 100%;
   padding: 3px;
   border-radius: 8px;
-  background: light-dark(#e3e9ec, #141a1d);
+  background: light-dark(#e3ebe7, #0b1310);
 }
 
 .segmented label {
@@ -288,7 +374,7 @@ code {
 }
 
 .segmented label:has(:checked) {
-  background: light-dark(#ffffff, #35424a);
+  background: light-dark(#ffffff, #2b3b34);
   color: var(--ink);
 }
 
@@ -303,10 +389,6 @@ code {
 }
 
 @media (max-width: 640px) {
-  .page {
-    padding: 1.25rem 1rem 5rem;
-  }
-
   /* Keeps iOS from zooming in when a field gets focus */
   .input,
   .input.code {

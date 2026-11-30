@@ -15,6 +15,7 @@
     "check": "bunx --bun svelte-kit sync && bunx --bun svelte-check --tsconfig ./tsconfig.json && bunx --bun tsc --noEmit -p src/service-worker"
   },
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
     "@fontsource-variable/schibsted-grotesk": "5.3.0",
     "firebase": "13.4.0"
   },

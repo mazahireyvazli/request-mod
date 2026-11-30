@@ -13,6 +13,10 @@
     back: "M19 12H5M11 6l-6 6 6 6",
     check: "M5 12.5l4.5 4.5L19 7.5",
     alert: "M12 4 2.5 20h19L12 4ZM12 10v5M12 17.5v.01",
+    chevron: "M9 6l6 6-6 6",
+    send: "M4 12h15M13 6l6 6-6 6",
+    sync: "M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5",
+    shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6l8-3ZM8.500 12l2.500 2.500 4.500-5",
     pause: "M8 5v14M16 5v14",
     sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5",
     moon: "M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z",
@@ -31,7 +35,7 @@
   viewBox="0 0 24 24"
   fill="none"
   stroke="currentColor"
-  stroke-width="1.8"
+  stroke-width="2.1"
   stroke-linecap="round"
   stroke-linejoin="round"
   aria-hidden="true"

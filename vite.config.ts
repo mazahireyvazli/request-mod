@@ -3,7 +3,8 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig, loadEnv } from "vite";
 
 export default defineConfig(async ({ mode }) => {
-  const env = { ...process.env, ...loadEnv(mode, process.cwd()) };
+  // bunx doesn't load .env, and Vite only reads VITE_ variables unless told otherwise
+  const env = loadEnv(mode, process.cwd(), "PORT");
 
   return {
     server: {

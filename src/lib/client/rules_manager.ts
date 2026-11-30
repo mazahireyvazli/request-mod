@@ -4,7 +4,8 @@ export type SyncResult = { status: "applied" } | { status: "error"; message: str
 
 type Message = { type: "UPDATE_DNR_RULES"; rules: RequestRule[] } | { type: "REMOVE_ALL_DNR_RULES" };
 
-const REPLY_TIMEOUT = 2500;
+const RETRY_EVERY = 500;
+const REPLY_TIMEOUT = 3000;
 
 function toResult(response: { success?: boolean; error?: unknown } | undefined): SyncResult {
   if (response?.success) return { status: "applied" };
@@ -16,19 +17,24 @@ function toResult(response: { success?: boolean; error?: unknown } | undefined):
 function sendThroughPage(message: Message): Promise<SyncResult> {
   return new Promise((resolve) => {
     const requestId = crypto.randomUUID();
-    const finish = (result: SyncResult) => {
-      clearTimeout(timer);
-      window.removeEventListener("message", onMessage);
-      resolve(result);
-    };
+    // The content script may not be listening yet. It ignores repeats of the same id.
+    const post = () => window.postMessage({ ...message, requestId }, window.location.origin);
+    const retry = setInterval(post, RETRY_EVERY);
+    const timeout = setTimeout(() => finish({ status: "unreachable" }), REPLY_TIMEOUT);
+
     const onMessage = (event: MessageEvent) => {
       if (event.source !== window || event.data?.type !== "DNR_RULES_RESULT") return;
       if (event.data.requestId === requestId) finish(toResult(event.data.response));
     };
-    const timer = setTimeout(() => finish({ status: "unreachable" }), REPLY_TIMEOUT);
+    const finish = (result: SyncResult) => {
+      clearInterval(retry);
+      clearTimeout(timeout);
+      window.removeEventListener("message", onMessage);
+      resolve(result);
+    };
 
     window.addEventListener("message", onMessage);
-    window.postMessage({ ...message, requestId }, window.location.origin);
+    post();
   });
 }
 

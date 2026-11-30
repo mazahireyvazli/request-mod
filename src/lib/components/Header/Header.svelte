@@ -3,9 +3,25 @@
   import { storeExtensionEnabled } from "#lib/client/firestore.ts";
   import { toasts } from "#lib/client/toasts.svelte.ts";
   import AccountMenu from "#lib/components/AccountMenu/AccountMenu.svelte";
+  import Logo from "#lib/components/Logo/Logo.svelte";
   import Switch from "#lib/components/Switch/Switch.svelte";
 
   const appContext = getAppContext();
+
+  const running = $derived(appContext.isEnabled && appContext.sync.status === "applied");
+  const status = $derived.by(() => {
+    if (!appContext.isEnabled) return "Rules paused";
+    switch (appContext.sync.status) {
+      case "applied":
+        return "Rules active";
+      case "error":
+        return "Changes not applied";
+      case "unreachable":
+        return "Extension not found";
+      default:
+        return "Checking extension";
+    }
+  });
 
   async function setEnabled(enabled: boolean) {
     if (!appContext.authUser) return;
@@ -19,89 +35,105 @@
 </script>
 
 <header>
-  <div class="inner">
-    <a href="#/" class="logo" aria-label="Request Modifier Pro, all rules">
-      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-        <rect width="28" height="28" rx="7" fill="var(--ink)" />
-        <path
-          d="M6 10h7l3 8h6M6 18h4"
-          fill="none"
-          stroke="var(--ink-inverse)"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-        <circle cx="21" cy="10" r="2.2" fill={appContext.isEnabled ? "#3dbb88" : "#e0a040"} />
-      </svg>
-      <span class="name">Request Modifier Pro</span>
-    </a>
+  <a href="#/" class="logo" aria-label="Request Modifier Pro, all rules">
+    <Logo paused={!appContext.isEnabled} />
+    <span class="name">Request Modifier Pro</span>
+  </a>
 
-    {#if appContext.authUser && appContext.dbUser}
-      <div class="right">
-        <div class="master" class:paused={!appContext.isEnabled}>
-          <span aria-hidden="true">{appContext.isEnabled ? "Rules on" : "Rules paused"}</span>
-          <Switch checked={appContext.isEnabled} label="Apply rules in this browser" onchange={setEnabled} />
+  {#if appContext.authUser}
+    <div class="right">
+      {#if appContext.dbUser}
+        <div class="master" class:paused={!appContext.isEnabled} class:live={running}>
+          <span class="dot"></span>
+          <span role="status">{status}</span>
+          <Switch checked={appContext.isEnabled} label="Apply rules" onchange={setEnabled} />
         </div>
-        <AccountMenu />
-      </div>
-    {:else if appContext.authUser}
+      {/if}
       <AccountMenu />
-    {/if}
-  </div>
+    </div>
+  {/if}
 </header>
 
 <style>
   header {
-    border-bottom: 1px solid var(--line);
-    background: var(--surface);
-  }
-
-  .inner {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    max-width: 62rem;
-    height: 3.75rem;
-    margin: 0 auto;
-    padding: 0 1.5rem;
+    height: 4rem;
+    padding: 0 clamp(1rem, 4vw, 3.5rem);
+    background: var(--pine);
+    color: var(--on-pine);
+  }
+
+  header :global(:focus-visible) {
+    outline-color: var(--mint);
+  }
+
+  .logo,
+  .right,
+  .master {
+    display: flex;
+    align-items: center;
   }
 
   .logo {
-    display: flex;
-    align-items: center;
     gap: 0.625rem;
     font-weight: 700;
     text-decoration: none;
   }
 
   .right {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
+    gap: 1.25rem;
   }
 
   .master {
-    display: flex;
-    align-items: center;
     gap: 0.625rem;
-    color: var(--live);
     font-size: 0.875rem;
-    font-weight: 650;
+    font-weight: 600;
     white-space: nowrap;
   }
 
-  .master.paused {
-    color: var(--paused);
+  .master :global(input[role="switch"]) {
+    margin-left: 0.25rem;
+    background: var(--pine-line);
+  }
+
+  .master :global(input[role="switch"]::before) {
+    background: var(--on-pine);
+  }
+
+  .master :global(input[role="switch"]:checked) {
+    background: var(--mint);
+  }
+
+  .master :global(input[role="switch"]:checked::before) {
+    background: var(--pine-deep);
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--on-pine-soft);
+  }
+
+  .live .dot {
+    background: var(--mint);
+  }
+
+  .paused .dot {
+    background: #f0b95f;
   }
 
   @media (max-width: 640px) {
-    .inner {
-      padding: 0 1rem;
+    .name,
+    .dot {
+      display: none;
     }
 
-    .name {
-      display: none;
+    .right {
+      gap: 0.75rem;
     }
   }
 </style>

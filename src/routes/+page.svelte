@@ -2,12 +2,14 @@
   import type { HeaderOperation, RequestRule } from "#lib/client/app_context.svelte.ts";
 
   import { getAppContext } from "#lib/client/app_context.svelte.ts";
-  import { updateRuleById } from "#lib/client/firestore.ts";
-  import { deleteRuleWithUndo, duplicateRule } from "#lib/client/rule_actions.ts";
+  import { deleteRuleWithUndo, duplicateRule, patchRule } from "#lib/client/rule_actions.ts";
   import { toasts } from "#lib/client/toasts.svelte.ts";
   import Icon from "#lib/components/Icon/Icon.svelte";
+  import HeroDemo from "#lib/components/Landing/HeroDemo.svelte";
+  import RequestInspector from "#lib/components/RequestInspector/RequestInspector.svelte";
   import RuleCard from "#lib/components/RuleCard/RuleCard.svelte";
   import StatusBanner from "#lib/components/StatusBanner/StatusBanner.svelte";
+  import { PersistedState } from "#lib/utils/persisted-state.ts";
   import { TEMPLATES, type RuleType } from "#lib/utils/rules.ts";
 
   const FILTERS: { value: RuleType | "all"; label: string }[] = [
@@ -21,6 +23,8 @@
 
   let search = $state("");
   let filter = $state<RuleType | "all">("all");
+  const panel = new PersistedState("tryRequestOpen", true);
+  let matched = $state<Set<string> | null>(null);
   let searchInput = $state<HTMLInputElement>();
 
   // Newest first
@@ -38,6 +42,12 @@
     });
   });
 
+  // While a request is being tried, the rules that act on it come first
+  const ordered = $derived.by(() => {
+    const hits = matched;
+    return hits ? shown.toSorted((a, b) => Number(hits.has(b.id)) - Number(hits.has(a.id))) : shown;
+  });
+
   const countOf = (type: RuleType | "all") =>
     type === "all" ? rules.length : rules.filter((r) => r.type === type).length;
 
@@ -45,17 +55,15 @@
     !appContext.isEnabled ? `${onCount} of ${rules.length} on, all paused` : `${onCount} of ${rules.length} on`,
   );
 
-  async function update(rule: RequestRule, changes: Partial<RequestRule>) {
-    if (!appContext.authUser) return false;
-    try {
-      await updateRuleById(appContext.authUser.uid, rule.id, changes);
-      return true;
-    } catch (error) {
-      console.error("Failed to update rule:", error);
-      toasts.error(`Couldn't update “${rule.name}”. Try again.`);
-      return false;
-    }
+  const update = (rule: RequestRule, changes: Partial<RequestRule>) => patchRule(appContext, rule.id, changes);
+
+  /** The stored headers, from the latest copy of the rule. */
+  function headersOf(ruleId: string, kind: "request" | "response") {
+    const rule = appContext.rules?.find((r) => r.id === ruleId);
+    return (kind === "request" ? rule?.requestHeaders : rule?.responseHeaders) ?? [];
   }
+
+  const keyOf = (kind: "request" | "response") => (kind === "request" ? "requestHeaders" : "responseHeaders");
 
   async function saveHeader(
     ruleId: string,
@@ -64,33 +72,27 @@
     original: HeaderOperation,
     updated: HeaderOperation,
   ) {
-    // Read the latest rule: it may have changed on another device during the edit
-    const rule = appContext.rules?.find((r) => r.id === ruleId);
-    const key = kind === "request" ? "requestHeaders" : "responseHeaders";
-    const headers = rule ? ($state.snapshot(rule) as RequestRule)[key] : [];
+    const headers = headersOf(ruleId, kind);
     const current = headers[index];
-
     if (
-      !rule ||
       !current ||
       current.header !== original.header ||
       current.operation !== original.operation ||
       (current.value ?? "") !== (original.value ?? "")
     ) {
-      toasts.error("This header changed on another device. Check it, then edit again.");
-      return false;
+      toasts.error("This header changed on another device, so your edit wasn't saved.");
+      return "conflict" as const;
     }
 
     const { header, operation, value } = updated;
-    return update(rule, {
-      [key]: headers.map((h, i) => (i === index ? { ...h, header, operation, value: value ?? "" } : h)),
+    return patchRule(appContext, ruleId, {
+      [keyOf(kind)]: headers.map((h, i) => (i === index ? { ...h, header, operation, value: value ?? "" } : h)),
     });
   }
 
-  function toggleHeader(rule: RequestRule, kind: "request" | "response", index: number, isActive: boolean) {
-    const key = kind === "request" ? "requestHeaders" : "responseHeaders";
-    const headers = ($state.snapshot(rule) as RequestRule)[key];
-    return update(rule, { [key]: headers.map((h, i) => (i === index ? { ...h, isActive } : h)) });
+  function toggleHeader(ruleId: string, kind: "request" | "response", index: number, isActive: boolean) {
+    const headers = headersOf(ruleId, kind).map((h, i) => (i === index ? { ...h, isActive } : h));
+    return patchRule(appContext, ruleId, { [keyOf(kind)]: headers });
   }
 
   function clearFilters() {
@@ -111,7 +113,8 @@
 <svelte:head><title>Rules – Request Modifier Pro</title></svelte:head>
 <svelte:window {onkeydown} />
 
-<div class="page">
+<div class="frame" class:first-run={rules.length === 0} class:collapsed={rules.length > 0 && !panel.value}>
+<div class="work">
   <StatusBanner />
 
   {#if rules.length === 0}
@@ -122,6 +125,7 @@
         {#each TEMPLATES as template (template.id)}
           <li>
             <a href="#/rules/create/{template.id}">
+              <span class="start"><Icon name="plus" size={16} /></span>
               <strong>{template.title}</strong>
               <span class="hint">{template.description}</span>
             </a>
@@ -172,12 +176,13 @@
       </div>
     {:else}
       <div class="list">
-        {#each shown as rule (rule.id)}
+        {#each ordered as rule (rule.id)}
           <RuleCard
             {rule}
             held={!appContext.isEnabled}
+            hit={matched ? matched.has(rule.id) : null}
             ontoggle={(isActive) => update(rule, { isActive })}
-            ontoggleheader={(kind, index, isActive) => toggleHeader(rule, kind, index, isActive)}
+            ontoggleheader={(kind, index, isActive) => toggleHeader(rule.id, kind, index, isActive)}
             onsaveheader={(kind, index, original, updated) => saveHeader(rule.id, kind, index, original, updated)}
             onsaveredirect={(redirectUrl) => update(rule, { redirectUrl })}
             onduplicate={() => duplicateRule(appContext, $state.snapshot(rule) as RequestRule)}
@@ -189,7 +194,48 @@
   {/if}
 </div>
 
+{#if rules.length > 0}
+  <aside class="side" aria-label="Try a request">
+    <RequestInspector
+      open={panel.value}
+      ontoggle={(open) => (panel.value = open)}
+      onresult={(result) => (matched = result)}
+    />
+  </aside>
+{:else}
+  <aside class="side" aria-label="How rules work">
+    <div><HeroDemo /></div>
+  </aside>
+{/if}
+</div>
+
 <style>
+  .first-run > .side {
+    background: var(--pine);
+  }
+
+  @media (min-width: 1081px) {
+    .collapsed > .work > :global(*) {
+      max-width: 68rem;
+      margin-inline: auto;
+    }
+
+    .collapsed {
+      grid-template-columns: minmax(0, 1fr) 3.5rem;
+    }
+
+    .first-run {
+      grid-template-columns: minmax(0, 1fr) minmax(26rem, 40%);
+    }
+  }
+
+  @media (max-width: 1080px) {
+    .first-run > .side {
+      grid-row: 2;
+    }
+  }
+
+
   .head {
     display: flex;
     align-items: center;
@@ -198,10 +244,10 @@
   }
 
   h1 {
-    font-size: 1.75rem;
-    font-weight: 700;
-    line-height: 1.2;
-    letter-spacing: -0.02em;
+    font-size: 2.25rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
   }
 
   .tools {
@@ -243,7 +289,6 @@
   .list {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.75rem;
   }
 
   .none {
@@ -268,28 +313,51 @@
   }
 
   .empty ul {
+    position: relative;
     width: 100%;
-    margin: 0.5rem 0;
+    margin: 0.75rem 0;
     padding: 0;
-    overflow: hidden;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
     list-style: none;
   }
 
-  .empty li + li {
-    border-top: 1px solid var(--line);
+  .empty ul::before {
+    content: "";
+    position: absolute;
+    inset: 1.75rem auto 1.75rem 18px;
+    width: 2px;
+    background: var(--line);
   }
 
   .empty li a {
+    position: relative;
     display: grid;
-    padding: 0.875rem 1.25rem;
+    min-height: 3.5rem;
+    padding: 0.75rem 0 0.75rem 3.75rem;
     text-decoration: none;
   }
 
-  .empty li a:hover {
-    background: var(--sunken);
+  .start {
+    position: absolute;
+    top: 0.875rem;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 2px solid var(--live);
+    border-radius: 50%;
+    background: var(--bg);
+    color: var(--live);
+  }
+
+  .empty li a:hover .start {
+    background: var(--live);
+    color: var(--ink-inverse);
+  }
+
+  .empty li a:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   .empty li a:focus-visible {

@@ -45,12 +45,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (!isTrustedSender(sender)) return false;
 
   if (request.type === "UPDATE_DNR_RULES") {
-    console.log("background script received message:", request);
     enqueue(() => updateDNRRules(request.rules)).then(sendResponse);
     return true;
   }
   if (request.type === "REMOVE_ALL_DNR_RULES") {
-    console.log("background script received message:", request);
     enqueue(() => removeAllDNRRules()).then(sendResponse);
     return true;
   }

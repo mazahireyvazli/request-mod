@@ -119,7 +119,8 @@
 
 <svelte:window {onkeydown} />
 
-<form class="page" bind:this={form} onsubmit={save} novalidate>
+<form class="frame" bind:this={form} onsubmit={save} novalidate>
+  <div class="work">
   <div class="bar">
     <a class="btn-text back" href="#/"><Icon name="back" size={16} /> All rules</a>
     <div class="bar-main">
@@ -147,7 +148,6 @@
     {/if}
   </div>
 
-  <div class="columns">
     <div class="sections">
       <fieldset class="section">
         <legend>What should happen?</legend>
@@ -319,8 +319,9 @@
       {/if}
     </div>
 
-    <RulePreview rule={draft} {scope} />
   </div>
+
+  <div class="side"><RulePreview rule={draft} {scope} /></div>
 </form>
 
 <ConfirmDialog
@@ -334,16 +335,12 @@
 />
 
 <style>
-  .page {
-    padding-top: 0;
-  }
-
   .bar {
     position: sticky;
     z-index: 5;
     top: 0;
-    margin: 0 -0.5rem 1.5rem;
-    padding: 1rem 0.5rem 0.75rem;
+    margin: -2rem 0 1.75rem;
+    padding: 1rem 0 0.875rem;
     border-bottom: 1px solid var(--line);
     background: var(--bg);
   }
@@ -381,17 +378,23 @@
   }
 
   h1 {
-    font-size: 1.5rem;
-    font-weight: 700;
-    line-height: 1.2;
-    letter-spacing: -0.015em;
+    font-size: 1.875rem;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
   }
 
-  .columns {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 18rem;
-    align-items: start;
-    gap: 2.5rem;
+  @media (max-width: 1080px) {
+    .frame > .work {
+      padding-top: 2rem;
+    }
+
+    /* The form comes first here; the summary follows it */
+    .frame > .side {
+      grid-row: 2;
+      border: 0;
+      border-top: 1px solid var(--line);
+    }
   }
 
   .sections {
@@ -455,12 +458,12 @@
   }
 
   .type:has(:checked) {
-    border-color: var(--ink);
-    box-shadow: inset 0 0 0 1px var(--ink);
+    border-color: var(--live);
+    box-shadow: inset 0 0 0 1px var(--live);
   }
 
   .type:has(:checked) > :global(svg) {
-    color: var(--ink);
+    color: var(--live);
   }
 
   .type.block:has(:checked) > :global(svg) {
@@ -555,9 +558,9 @@
   }
 
   .chip:has(:checked) {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--ink-inverse);
+    border-color: var(--live);
+    background: var(--live-bg);
+    color: var(--live);
   }
 
   .chip:has(:checked) .tick {
@@ -568,18 +571,7 @@
     justify-self: start;
   }
 
-  @media (max-width: 860px) {
-    .columns {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 2rem;
-    }
-  }
-
   @media (max-width: 640px) {
-    .page {
-      padding-top: 0;
-    }
-
     .types {
       grid-template-columns: 1fr;
       gap: 0.5rem;

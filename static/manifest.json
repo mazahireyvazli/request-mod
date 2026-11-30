@@ -21,7 +21,8 @@
   "content_scripts": [
     {
       "matches": ["https://request-mod.web.app/*", "https://request-mod.firebaseapp.com/*", "http://localhost:3004/*"],
-      "js": ["content.js"]
+      "js": ["content.js"],
+      "run_at": "document_start"
     }
   ],
   "background": {

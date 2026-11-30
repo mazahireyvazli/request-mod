@@ -1,7 +1,9 @@
 <script lang="ts">
   import { PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID } from "$app/env/public";
+  import { page } from "$app/state";
   import { getAppContext } from "#lib/client/app_context.svelte.ts";
   import { auth } from "#lib/client/firebase.ts";
+  import Logo from "#lib/components/Logo/Logo.svelte";
   import Icon from "#lib/components/Icon/Icon.svelte";
   import {
     createUserWithEmailAndPassword,
@@ -19,7 +21,7 @@
   let authError = $state("");
   let authNotice = $state("");
   let showPassword = $state(false);
-  let isRegistering = $state(false);
+  let isRegistering = $state(page.params.mode === "new");
   let authLoading = $state(false);
 
   const ERRORS: Record<string, string> = {
@@ -163,6 +165,14 @@
 <svelte:head><title>Sign in – Request Modifier Pro</title></svelte:head>
 
 <div class="login">
+  <div class="brand">
+    <a class="logo" href="#/"><Logo /> Request Modifier Pro</a>
+    <p class="line">Your rules, in every browser you sign in to.</p>
+    <svg class="rail" viewBox="0 0 480 300" preserveAspectRatio="xMinYMax meet" aria-hidden="true">
+      <path d="M-40 70h190l90 160h280M-40 230h130" />
+      <circle cx="372" cy="70" r="38" />
+    </svg>
+  </div>
   <div class="panel">
     <h1>{isRegistering ? "Create your account" : "Sign in"}</h1>
     <p class="lead">Change, block, and redirect browser requests. Your rules follow you to every device.</p>
@@ -253,18 +263,91 @@
 <style>
   .login {
     display: grid;
-    place-items: center;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     min-height: 100%;
-    padding: 2rem 1rem;
+    background: var(--surface);
+  }
+
+  .brand {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    align-items: center;
+    padding: 2rem clamp(1.5rem, 4vw, 3.5rem);
+    overflow: hidden;
+    background: var(--pine);
+    color: var(--on-pine);
+  }
+
+  .brand .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .brand :focus-visible {
+    outline-color: var(--mint);
+  }
+
+  .line {
+    position: relative;
+    z-index: 1;
+    align-self: start;
+    max-width: 11ch;
+    margin-top: 12vh;
+    font-size: clamp(2.25rem, 4.2vw, 3.75rem);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+
+  .rail {
+    position: absolute;
+    inset: auto 0 6%;
+    width: 100%;
+  }
+
+  .rail path {
+    fill: none;
+    stroke: var(--pine-line);
+    stroke-width: 34;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .rail circle {
+    fill: var(--mint);
   }
 
   .panel {
+    align-self: center;
+    justify-self: center;
     width: 100%;
-    max-width: 25rem;
-    padding: 2rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
+    max-width: 27rem;
+    padding: 2.5rem 1.5rem;
+  }
+
+  @media (max-width: 820px) {
+    .login {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+    }
+
+    .brand {
+      display: block;
+      padding: 1.25rem 1.5rem;
+    }
+
+    .line,
+    .rail {
+      display: none;
+    }
+
+    .panel {
+      align-self: start;
+    }
   }
 
   h1 {
