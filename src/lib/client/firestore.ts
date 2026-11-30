@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, getDocs, limit, orderBy, query, setDoc } from "@firebase/firestore";
+import { collection, deleteDoc, doc, getDocs, limit, orderBy, query, setDoc } from "firebase/firestore";
 
 import type { RequestRule } from "#lib/client/app_context.svelte.ts";
 
