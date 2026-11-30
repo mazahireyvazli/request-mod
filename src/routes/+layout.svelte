@@ -1,15 +1,15 @@
 <script lang="ts">
   import "@fontsource-variable/schibsted-grotesk/wght.css";
-  import "$lib/assets/css/global.css";
+  import "#lib/assets/css/global.css";
 
   import { onNavigate } from "$app/navigation";
-  import favicon from "$lib/assets/favicon.svg";
-  import { setAppContext, type DBUser, type RequestRule } from "$lib/client/app_context.svelte";
-  import { auth, db } from "$lib/client/firebase";
-  import { removeAllDNRRules, updateExtensionDNRRules } from "$lib/client/rules_manager";
-  import { toasts } from "$lib/client/toasts.svelte";
-  import Header from "$lib/components/Header/Header.svelte";
-  import Toaster from "$lib/components/Toaster/Toaster.svelte";
+  import favicon from "#lib/assets/favicon.svg";
+  import { setAppContext, type DBUser, type RequestRule } from "#lib/client/app_context.svelte.ts";
+  import { auth, db } from "#lib/client/firebase.ts";
+  import { removeAllDNRRules, updateExtensionDNRRules } from "#lib/client/rules_manager.ts";
+  import { toasts } from "#lib/client/toasts.svelte.ts";
+  import Header from "#lib/components/Header/Header.svelte";
+  import Toaster from "#lib/components/Toaster/Toaster.svelte";
   import { collection, doc, onSnapshot } from "firebase/firestore";
   import { onMount, type Component } from "svelte";
   import type { LayoutProps } from "./$types";
@@ -18,7 +18,7 @@
   function loadLoginModalComponent(): void {
     // Only trigger the network request if it hasn't been initialized yet
     if (!lazyLoginModalPromise) {
-      lazyLoginModalPromise = import("$lib/components/LoginModal/LoginModal.svelte");
+      lazyLoginModalPromise = import("#lib/components/LoginModal/LoginModal.svelte");
     }
   }
 

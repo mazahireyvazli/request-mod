@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID } from "$env/static/public";
-  import { getAppContext } from "$lib/client/app_context.svelte";
-  import { auth } from "$lib/client/firebase";
-  import Icon from "$lib/components/Icon/Icon.svelte";
+  import { PUBLIC_GOOGLE_OAUTH_WEB_CLIENT_ID } from "$app/env/public";
+  import { getAppContext } from "#lib/client/app_context.svelte.ts";
+  import { auth } from "#lib/client/firebase.ts";
+  import Icon from "#lib/components/Icon/Icon.svelte";
   import {
     createUserWithEmailAndPassword,
     GoogleAuthProvider,

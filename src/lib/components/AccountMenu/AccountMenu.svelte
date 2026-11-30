@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { getAppContext } from "$lib/client/app_context.svelte";
-  import { auth } from "$lib/client/firebase";
-  import { toasts } from "$lib/client/toasts.svelte";
-  import Icon, { type IconName } from "$lib/components/Icon/Icon.svelte";
-  import { PersistedState } from "$lib/utils/persisted-state";
+  import { getAppContext } from "#lib/client/app_context.svelte.ts";
+  import { auth } from "#lib/client/firebase.ts";
+  import { toasts } from "#lib/client/toasts.svelte.ts";
+  import Icon, { type IconName } from "#lib/components/Icon/Icon.svelte";
+  import { PersistedState } from "#lib/utils/persisted-state.ts";
 
   const themes: { value: ColorScheme; label: string; icon: IconName }[] = [
     { value: "light", label: "Light", icon: "sun" },

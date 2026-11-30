@@ -1,9 +1,9 @@
 <script lang="ts">
-  import type { HeaderOperation } from "$lib/client/app_context.svelte";
+  import type { HeaderOperation } from "#lib/client/app_context.svelte.ts";
 
-  import QuickEdit from "$lib/components/QuickEdit/QuickEdit.svelte";
-  import Switch from "$lib/components/Switch/Switch.svelte";
-  import { COMMON_HEADERS, operationInfo, OPERATIONS, validateHeader } from "$lib/utils/rules";
+  import QuickEdit from "#lib/components/QuickEdit/QuickEdit.svelte";
+  import Switch from "#lib/components/Switch/Switch.svelte";
+  import { COMMON_HEADERS, operationInfo, OPERATIONS, validateHeader } from "#lib/utils/rules.ts";
   import { tick } from "svelte";
 
   interface Props {

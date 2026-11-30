@@ -1,14 +1,14 @@
 <script lang="ts">
-  import type { HeaderOperation, RequestRule } from "$lib/client/app_context.svelte";
+  import type { HeaderOperation, RequestRule } from "#lib/client/app_context.svelte.ts";
 
-  import { getAppContext } from "$lib/client/app_context.svelte";
-  import { updateRuleById } from "$lib/client/firestore";
-  import { deleteRuleWithUndo, duplicateRule } from "$lib/client/rule_actions";
-  import { toasts } from "$lib/client/toasts.svelte";
-  import Icon from "$lib/components/Icon/Icon.svelte";
-  import RuleCard from "$lib/components/RuleCard/RuleCard.svelte";
-  import StatusBanner from "$lib/components/StatusBanner/StatusBanner.svelte";
-  import { TEMPLATES, type RuleType } from "$lib/utils/rules";
+  import { getAppContext } from "#lib/client/app_context.svelte.ts";
+  import { updateRuleById } from "#lib/client/firestore.ts";
+  import { deleteRuleWithUndo, duplicateRule } from "#lib/client/rule_actions.ts";
+  import { toasts } from "#lib/client/toasts.svelte.ts";
+  import Icon from "#lib/components/Icon/Icon.svelte";
+  import RuleCard from "#lib/components/RuleCard/RuleCard.svelte";
+  import StatusBanner from "#lib/components/StatusBanner/StatusBanner.svelte";
+  import { TEMPLATES, type RuleType } from "#lib/utils/rules.ts";
 
   const FILTERS: { value: RuleType | "all"; label: string }[] = [
     { value: "all", label: "All" },

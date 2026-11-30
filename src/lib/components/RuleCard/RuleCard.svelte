@@ -1,11 +1,11 @@
 <script lang="ts">
-  import type { HeaderOperation, RequestRule } from "$lib/client/app_context.svelte";
+  import type { HeaderOperation, RequestRule } from "#lib/client/app_context.svelte.ts";
 
-  import HeaderLine from "$lib/components/RuleCard/HeaderLine.svelte";
-  import RedirectLine from "$lib/components/RuleCard/RedirectLine.svelte";
-  import Icon from "$lib/components/Icon/Icon.svelte";
-  import Switch from "$lib/components/Switch/Switch.svelte";
-  import { describeResourceTypes, describeScope, typeLabel } from "$lib/utils/rules";
+  import HeaderLine from "#lib/components/RuleCard/HeaderLine.svelte";
+  import RedirectLine from "#lib/components/RuleCard/RedirectLine.svelte";
+  import Icon from "#lib/components/Icon/Icon.svelte";
+  import Switch from "#lib/components/Switch/Switch.svelte";
+  import { describeResourceTypes, describeScope, typeLabel } from "#lib/utils/rules.ts";
 
   interface Props {
     rule: RequestRule;

@@ -1,7 +1,8 @@
-import type { RequestRule } from "$lib/client/app_context.svelte";
-
-import { db } from "$lib/client/firebase";
 import { collection, deleteDoc, doc, getDocs, limit, orderBy, query, setDoc } from "@firebase/firestore";
+
+import type { RequestRule } from "#lib/client/app_context.svelte.ts";
+
+import { db } from "#lib/client/firebase.ts";
 
 export const storeExtensionEnabled = async (userId: string, enabled: boolean) => {
   if (!db) {

@@ -1,13 +1,13 @@
 <script lang="ts">
-  import type { RequestRule } from "$lib/client/app_context.svelte";
+  import type { RequestRule } from "#lib/client/app_context.svelte.ts";
   import type { PageProps } from "./$types";
 
   import { goto } from "$app/navigation";
-  import { getAppContext } from "$lib/client/app_context.svelte";
-  import { updateRuleById } from "$lib/client/firestore";
-  import { deleteRuleWithUndo } from "$lib/client/rule_actions";
-  import { toasts } from "$lib/client/toasts.svelte";
-  import RuleEditor from "$lib/components/RuleEditor/RuleEditor.svelte";
+  import { getAppContext } from "#lib/client/app_context.svelte.ts";
+  import { updateRuleById } from "#lib/client/firestore.ts";
+  import { deleteRuleWithUndo } from "#lib/client/rule_actions.ts";
+  import { toasts } from "#lib/client/toasts.svelte.ts";
+  import RuleEditor from "#lib/components/RuleEditor/RuleEditor.svelte";
 
   const { params }: PageProps = $props();
   const appContext = getAppContext();

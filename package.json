@@ -3,20 +3,24 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
+  "imports": {
+    "#lib": "./src/lib/index.ts",
+    "#lib/*": "./src/lib/*"
+  },
   "scripts": {
     "dev": "bunx --bun vite dev",
     "build": "bunx --bun vite build && bun ./common/plugins/clean-inline-scripts.js",
     "preview": "bunx --bun vite preview",
     "prepare": "bunx --bun svelte-kit sync || echo ''",
-    "check": "bunx --bun svelte-kit sync && bunx --bun svelte-check --tsconfig ./tsconfig.json"
+    "check": "bunx --bun svelte-kit sync && bunx --bun svelte-check --tsconfig ./tsconfig.json && bunx --bun tsc --noEmit -p src/service-worker"
   },
   "dependencies": {
     "@fontsource-variable/schibsted-grotesk": "5.3.0",
     "firebase": "12.14.0"
   },
   "devDependencies": {
-    "@sveltejs/adapter-static": "3.0.10",
-    "@sveltejs/kit": "2.70.2",
+    "@sveltejs/adapter-static": "4.0.1",
+    "@sveltejs/kit": "3.4.1",
     "@sveltejs/vite-plugin-svelte": "7.3.2",
     "@types/bun": "1.4.5",
     "@types/chrome": "0.3.9",
@@ -25,6 +29,7 @@
     "oxlint-tsgolint": "7.0.2009",
     "svelte": "5.59.2",
     "svelte-check": "4.7.8",
+    "typescript": "6.0.3",
     "vite": "8.4.0"
   }
 }

@@ -58,7 +58,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 });
 
 /**
- * @param {import("$lib/client/app_context.svelte").RequestRule[]} rules
+ * @param {import("../src/lib/client/app_context.svelte.ts").RequestRule[]} rules
  */
 async function updateDNRRules(rules) {
   try {
@@ -109,7 +109,7 @@ async function removeAllDNRRules() {
 }
 
 /**
- * @param {import("$lib/client/app_context.svelte").RequestRule} rule
+ * @param {import("../src/lib/client/app_context.svelte.ts").RequestRule} rule
  */
 function convertToDnrRule(rule) {
   // Convert Proxy arrays / reactive bindings back to a clean array

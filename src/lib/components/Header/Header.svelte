@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { getAppContext } from "$lib/client/app_context.svelte";
-  import { storeExtensionEnabled } from "$lib/client/firestore";
-  import { toasts } from "$lib/client/toasts.svelte";
-  import AccountMenu from "$lib/components/AccountMenu/AccountMenu.svelte";
-  import Switch from "$lib/components/Switch/Switch.svelte";
+  import { getAppContext } from "#lib/client/app_context.svelte.ts";
+  import { storeExtensionEnabled } from "#lib/client/firestore.ts";
+  import { toasts } from "#lib/client/toasts.svelte.ts";
+  import AccountMenu from "#lib/components/AccountMenu/AccountMenu.svelte";
+  import Switch from "#lib/components/Switch/Switch.svelte";
 
   const appContext = getAppContext();
 

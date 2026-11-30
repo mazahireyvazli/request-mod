@@ -1,14 +1,14 @@
 <script lang="ts">
-  import type { RequestRule, ResourceType } from "$lib/client/app_context.svelte";
+  import type { RequestRule, ResourceType } from "#lib/client/app_context.svelte.ts";
 
   import { beforeNavigate, goto } from "$app/navigation";
-  import ConfirmDialog from "$lib/components/ConfirmDialog/ConfirmDialog.svelte";
-  import HeaderList from "$lib/components/HeaderList/HeaderList.svelte";
-  import Icon from "$lib/components/Icon/Icon.svelte";
-  import RulePreview from "$lib/components/RuleEditor/RulePreview.svelte";
-  import Switch from "$lib/components/Switch/Switch.svelte";
-  import { newHeader, RESOURCE_TYPES, RULE_TYPES, suggestName, toDraft, validateRule } from "$lib/utils/rules";
-  import { buildUrlFilter, isHost, parseScope, toHost, type Scope } from "$lib/utils/url_filter";
+  import ConfirmDialog from "#lib/components/ConfirmDialog/ConfirmDialog.svelte";
+  import HeaderList from "#lib/components/HeaderList/HeaderList.svelte";
+  import Icon from "#lib/components/Icon/Icon.svelte";
+  import RulePreview from "#lib/components/RuleEditor/RulePreview.svelte";
+  import Switch from "#lib/components/Switch/Switch.svelte";
+  import { newHeader, RESOURCE_TYPES, RULE_TYPES, suggestName, toDraft, validateRule } from "#lib/utils/rules.ts";
+  import { buildUrlFilter, isHost, parseScope, toHost, type Scope } from "#lib/utils/url_filter.ts";
   import { tick, untrack } from "svelte";
 
   interface Props {

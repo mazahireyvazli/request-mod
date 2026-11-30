@@ -1,7 +1,7 @@
 <script lang="ts">
-  import Icon from "$lib/components/Icon/Icon.svelte";
-  import QuickEdit from "$lib/components/QuickEdit/QuickEdit.svelte";
-  import { validateRedirectUrl } from "$lib/utils/rules";
+  import Icon from "#lib/components/Icon/Icon.svelte";
+  import QuickEdit from "#lib/components/QuickEdit/QuickEdit.svelte";
+  import { validateRedirectUrl } from "#lib/utils/rules.ts";
   import { tick } from "svelte";
 
   interface Props {

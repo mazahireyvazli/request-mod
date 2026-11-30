@@ -1,9 +1,9 @@
 <script lang="ts">
-  import type { RequestRule } from "$lib/client/app_context.svelte";
+  import type { RequestRule } from "#lib/client/app_context.svelte.ts";
 
-  import Icon from "$lib/components/Icon/Icon.svelte";
-  import { describeResourceTypes, operationInfo } from "$lib/utils/rules";
-  import { buildUrlFilter, matchesUrlFilter, normalizeUrl, type Scope } from "$lib/utils/url_filter";
+  import Icon from "#lib/components/Icon/Icon.svelte";
+  import { describeResourceTypes, operationInfo } from "#lib/utils/rules.ts";
+  import { buildUrlFilter, matchesUrlFilter, normalizeUrl, type Scope } from "#lib/utils/url_filter.ts";
 
   const { rule, scope }: { rule: RequestRule; scope: Scope } = $props();
 

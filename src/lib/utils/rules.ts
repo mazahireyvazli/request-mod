@@ -1,7 +1,7 @@
-import type { HeaderOperation, RequestRule } from "$lib/client/app_context.svelte";
+import type { HeaderOperation, RequestRule } from "#lib/client/app_context.svelte.ts";
 
-import { ResourceType } from "$lib/client/app_context.svelte";
-import { isHost, parseScope, toHost, type Scope } from "$lib/utils/url_filter";
+import { ResourceType } from "#lib/client/app_context.svelte.ts";
+import { isHost, parseScope, toHost, type Scope } from "#lib/utils/url_filter.ts";
 
 export type RuleType = RequestRule["type"];
 

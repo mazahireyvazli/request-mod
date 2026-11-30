@@ -1,4 +1,4 @@
-import type { RequestRule } from "$lib/client/app_context.svelte";
+import type { RequestRule } from "#lib/client/app_context.svelte.ts";
 
 export type SyncResult = { status: "applied" } | { status: "error"; message: string } | { status: "unreachable" };
 

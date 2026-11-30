@@ -1,27 +1,18 @@
-// Disables access to DOM typings like `HTMLElement` which are not available
-// inside a service worker and instantiates the correct globals
-/// <reference no-default-lib="true"/>
-/// <reference lib="esnext" />
-/// <reference lib="webworker" />
+import type { AssetPath } from "$app/types";
 
-// Ensures that the `$service-worker` import has proper type definitions
-/// <reference types="@sveltejs/kit" />
-
-// Only necessary if you have an import from `$env/static/public`
-/// <reference types="../.svelte-kit/ambient.d.ts" />
-
-import { build, files, version } from "$service-worker";
-
-// This gives `self` the correct types
-const self = globalThis.self as unknown as ServiceWorkerGlobalScope;
+import { version } from "$app/env";
+import { assets, immutable } from "$app/manifest";
+import { asset } from "$app/paths";
+import { self } from "$app/service-worker";
 
 const SW_ID = "main-sw";
 const CACHE_PREFIX = `cc-${SW_ID}`;
 
 const ASSETS_CACHE = `${CACHE_PREFIX}-assets-${version}`;
-const ASSETS = [
-  ...build, // the app itself
-  ...files, // everything in `static`
+// Not resolve(): with hash routing it returns "#/…", which never matches a request
+const ASSETS: string[] = [
+  ...immutable.map(({ path }) => asset(path as AssetPath)), // the app itself
+  ...assets.map(({ path }) => asset(path)), // everything in `static`
 ];
 
 self.addEventListener("install", (event) => {

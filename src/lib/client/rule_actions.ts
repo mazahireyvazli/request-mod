@@ -1,7 +1,7 @@
-import type { getAppContext, RequestRule } from "$lib/client/app_context.svelte";
+import type { getAppContext, RequestRule } from "#lib/client/app_context.svelte.ts";
 
-import { deleteRuleById, getNextDNRId, insertRule } from "$lib/client/firestore";
-import { toasts } from "$lib/client/toasts.svelte";
+import { deleteRuleById, getNextDNRId, insertRule } from "#lib/client/firestore.ts";
+import { toasts } from "#lib/client/toasts.svelte.ts";
 
 type AppContext = ReturnType<typeof getAppContext>;
 

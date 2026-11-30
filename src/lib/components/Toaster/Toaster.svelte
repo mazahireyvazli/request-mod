@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { toasts } from "$lib/client/toasts.svelte";
-  import Icon from "$lib/components/Icon/Icon.svelte";
+  import { toasts } from "#lib/client/toasts.svelte.ts";
+  import Icon from "#lib/components/Icon/Icon.svelte";
 </script>
 
 <div class="toaster" role="status" aria-live="polite">

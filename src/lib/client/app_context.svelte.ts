@@ -1,7 +1,8 @@
-import type { SyncResult } from "$lib/client/rules_manager";
 import type { User } from "firebase/auth";
 
 import { getContext, setContext } from "svelte";
+
+import type { SyncResult } from "#lib/client/rules_manager.ts";
 
 export enum ResourceType {
   main_frame = "main_frame",
